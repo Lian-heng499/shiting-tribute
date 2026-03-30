@@ -648,6 +648,20 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ============================================================
+// 裝置辨識（localStorage）
+// ============================================================
+// 每個瀏覽器第一次造訪時產生一組隨機 ID，之後用來辨識「這張是我的卡」
+function getDeviceId() {
+  let id = localStorage.getItem('shiting_device_id');
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem('shiting_device_id', id);
+  }
+  return id;
+}
+const DEVICE_ID = getDeviceId();
+
+// ============================================================
 // DOM
 // ============================================================
 const inputName = document.getElementById('inputName');
@@ -676,7 +690,7 @@ colorPicker.addEventListener('click', (e) => {
 async function loadMessages() {
   const { data, error } = await supabase
     .from('messages')
-    .select('id, name, message, color')
+    .select('id, name, message, color, device_id')
     .order('created_at', { ascending: false });
 
   loadingIndicator.style.display = 'none';
@@ -698,6 +712,7 @@ function renderCard(msg, index) {
   const rotations = [0.4, -0.6, 0.3, -0.3, 0.5, -0.4, 0.2, -0.5, 0.35, -0.25];
   const r = rotations[index % rotations.length];
   const color = msg.color || 'green';
+  const isMine = msg.device_id === DEVICE_ID;
 
   const card = document.createElement('div');
   card.className = `card card--${color} fade-in`;
@@ -709,9 +724,7 @@ function renderCard(msg, index) {
       <p class="card-message">${escapeHtml(msg.message)}</p>
       <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
     </div>
-    <div class="card-actions">
-      <button class="edit-btn" onclick="startEdit(this)">編輯</button>
-    </div>
+    ${isMine ? '<div class="card-actions"><button class="edit-btn" onclick="startEdit(this)">編輯</button></div>' : ''}
     <div class="card-ticket-edge"></div>
   `;
   cardGrid.appendChild(card);
@@ -816,7 +829,7 @@ btnSubmit.addEventListener('click', async () => {
 
   const { data, error } = await supabase
     .from('messages')
-    .insert([{ name, message, color: selectedColor }])
+    .insert([{ name, message, color: selectedColor, device_id: DEVICE_ID }])
     .select()
     .single();
 
