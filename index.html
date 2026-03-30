@@ -462,6 +462,70 @@ body {
 }
 
 /* ============================================================
+   Image upload
+   ============================================================ */
+.img-upload-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.img-upload-label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.img-upload-btn {
+  font-family: var(--sans);
+  font-size: 13.5px;
+  color: var(--mmm-green);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.img-upload-btn:hover { text-decoration: underline; }
+.img-upload-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 300;
+}
+.img-preview-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 180px;
+}
+.img-preview {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  display: block;
+}
+.img-remove-btn {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+/* Card image */
+.card-image {
+  width: 100%;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+/* ============================================================
    Outro
    ============================================================ */
 .outro {
@@ -605,6 +669,17 @@ body {
       <div class="color-swatch" data-color="red" style="background:var(--mmm-red)" title="Red Moon"></div>
       <div class="color-swatch" data-color="blue" style="background:var(--mmm-blue)" title="BLUE;S"></div>
     </div>
+    <div class="img-upload-row">
+      <label class="img-upload-label" id="imgUploadLabel">
+        <input type="file" id="inputImage" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+        <span class="img-upload-btn">＋ 附一張照片</span>
+        <span class="img-upload-hint">（選填，3MB 以內）</span>
+      </label>
+      <div class="img-preview-wrap" id="imgPreviewWrap" style="display:none;">
+        <img id="imgPreview" class="img-preview" />
+        <button class="img-remove-btn" id="imgRemoveBtn" type="button">✕</button>
+      </div>
+    </div>
     <button class="submit-btn" id="btnSubmit" disabled>加一張小卡</button>
     <p class="thank-you" id="thankYou">已收下你的應援 ✦</p>
   </div>
@@ -671,6 +746,41 @@ const thankYou = document.getElementById('thankYou');
 const cardGrid = document.getElementById('cardGrid');
 const loadingIndicator = document.getElementById('loadingIndicator');
 const colorPicker = document.getElementById('colorPicker');
+const inputImage = document.getElementById('inputImage');
+const imgPreviewWrap = document.getElementById('imgPreviewWrap');
+const imgPreview = document.getElementById('imgPreview');
+const imgRemoveBtn = document.getElementById('imgRemoveBtn');
+
+// 顏色選擇狀態
+let selectedColor = 'green';
+let selectedFile = null;
+
+// 圖片預覽
+inputImage.addEventListener('change', () => {
+  const file = inputImage.files[0];
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) {
+    alert('圖片大小不能超過 3MB');
+    inputImage.value = '';
+    return;
+  }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    imgPreview.src = e.target.result;
+    imgPreviewWrap.style.display = 'inline-block';
+  };
+  reader.readAsDataURL(file);
+});
+
+// 移除圖片
+imgRemoveBtn.addEventListener('click', (e) => {
+  e.preventDefault();
+  selectedFile = null;
+  inputImage.value = '';
+  imgPreviewWrap.style.display = 'none';
+  imgPreview.src = '';
+});
 
 // 顏色選擇狀態
 let selectedColor = 'green';
@@ -690,7 +800,7 @@ colorPicker.addEventListener('click', (e) => {
 async function loadMessages() {
   const { data, error } = await supabase
     .from('messages')
-    .select('id, name, message, color, device_id')
+    .select('id, name, message, color, device_id, image_url')
     .order('created_at', { ascending: false });
 
   loadingIndicator.style.display = 'none';
@@ -713,6 +823,7 @@ function renderCard(msg, index) {
   const r = rotations[index % rotations.length];
   const color = msg.color || 'green';
   const isMine = msg.device_id === DEVICE_ID;
+  const imgHtml = msg.image_url ? `<img src="${escapeHtml(msg.image_url)}" class="card-image" alt="應援照片" loading="lazy" />` : '';
 
   const card = document.createElement('div');
   card.className = `card card--${color} fade-in`;
@@ -721,6 +832,7 @@ function renderCard(msg, index) {
   card.style.transitionDelay = `${Math.min(index * 0.05, 0.35)}s`;
   card.innerHTML = `
     <div class="card-inner">
+      ${imgHtml}
       <p class="card-message">${escapeHtml(msg.message)}</p>
       <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
     </div>
@@ -827,9 +939,33 @@ btnSubmit.addEventListener('click', async () => {
   btnSubmit.disabled = true;
   btnSubmit.textContent = '送出中⋯';
 
+  // 如果有圖片，先上傳到 Supabase Storage
+  let image_url = '';
+  if (selectedFile) {
+    const ext = selectedFile.name.split('.').pop();
+    const fileName = `${Date.now()}_${crypto.randomUUID().slice(0,8)}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('card-images')
+      .upload(fileName, selectedFile, { contentType: selectedFile.type });
+
+    if (uploadError) {
+      console.error('圖片上傳失敗:', uploadError);
+      btnSubmit.textContent = '加一張小卡';
+      btnSubmit.disabled = false;
+      return;
+    }
+
+    // 取得公開 URL
+    const { data: urlData } = supabase.storage
+      .from('card-images')
+      .getPublicUrl(fileName);
+    image_url = urlData.publicUrl;
+  }
+
   const { data, error } = await supabase
     .from('messages')
-    .insert([{ name, message, color: selectedColor, device_id: DEVICE_ID }])
+    .insert([{ name, message, color: selectedColor, device_id: DEVICE_ID, image_url }])
     .select()
     .single();
 
@@ -858,6 +994,12 @@ btnSubmit.addEventListener('click', async () => {
   inputMessage.value = '';
   btnSubmit.textContent = '加一張小卡';
   btnSubmit.disabled = true;
+
+  // 重置圖片
+  selectedFile = null;
+  inputImage.value = '';
+  imgPreviewWrap.style.display = 'none';
+  imgPreview.src = '';
 
   // 重置顏色選擇
   selectedColor = 'green';
