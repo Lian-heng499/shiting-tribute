@@ -524,6 +524,42 @@ body {
   margin-bottom: 12px;
   display: block;
 }
+/* Emoji reactions */
+.card-reactions {
+  display: flex;
+  gap: 6px;
+  padding: 0 22px 14px;
+  flex-wrap: wrap;
+}
+.reaction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  background: var(--card-bg);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  font-family: var(--sans);
+  line-height: 1;
+}
+.reaction-btn:hover {
+  background: var(--grey);
+  transform: scale(1.08);
+}
+.reaction-btn.reacted {
+  border-color: var(--mmm-green-light);
+  background: var(--mmm-green-pale);
+}
+.reaction-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  min-width: 8px;
+  text-align: center;
+}
 
 /* ============================================================
    Outro
@@ -822,6 +858,15 @@ function renderCard(msg, index) {
   const isMine = msg.device_id === DEVICE_ID;
   const imgHtml = msg.image_url ? `<img src="${escapeHtml(msg.image_url)}" class="card-image" alt="應援照片" loading="lazy" />` : '';
 
+  // 讀取目前 emoji 計數
+  const thumbs = msg.react_thumbs || 0;
+  const hearts = msg.react_hearts || 0;
+  const parties = msg.react_party || 0;
+
+  // 檢查這個裝置是否已按過（存在 localStorage）
+  const myReactions = JSON.parse(localStorage.getItem('shiting_reactions') || '{}');
+  const myMsgReactions = myReactions[msg.id] || [];
+
   const card = document.createElement('div');
   card.className = `card card--${color} fade-in`;
   card.dataset.id = msg.id;
@@ -832,6 +877,11 @@ function renderCard(msg, index) {
       ${imgHtml}
       <p class="card-message">${escapeHtml(msg.message)}</p>
       <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
+    </div>
+    <div class="card-reactions">
+      <button class="reaction-btn ${myMsgReactions.includes('thumbs') ? 'reacted' : ''}" onclick="toggleReaction(this, 'thumbs')">👍 <span class="reaction-count">${thumbs || ''}</span></button>
+      <button class="reaction-btn ${myMsgReactions.includes('hearts') ? 'reacted' : ''}" onclick="toggleReaction(this, 'hearts')">❤️ <span class="reaction-count">${hearts || ''}</span></button>
+      <button class="reaction-btn ${myMsgReactions.includes('party') ? 'reacted' : ''}" onclick="toggleReaction(this, 'party')">🎉 <span class="reaction-count">${parties || ''}</span></button>
     </div>
     ${isMine ? '<div class="card-actions"><button class="edit-btn" onclick="startEdit(this)">編輯</button></div>' : ''}
     <div class="card-ticket-edge"></div>
@@ -844,6 +894,55 @@ function escapeHtml(str) {
   div.textContent = str;
   return div.innerHTML;
 }
+
+// ============================================================
+// Emoji 互動
+// ============================================================
+window.toggleReaction = async function(btn, type) {
+  const card = btn.closest('.card');
+  const id = card.dataset.id;
+  const countEl = btn.querySelector('.reaction-count');
+  const fieldMap = { thumbs: 'react_thumbs', hearts: 'react_hearts', party: 'react_party' };
+  const field = fieldMap[type];
+
+  // 讀取 localStorage 記錄
+  const myReactions = JSON.parse(localStorage.getItem('shiting_reactions') || '{}');
+  const myMsgReactions = myReactions[id] || [];
+  const alreadyReacted = myMsgReactions.includes(type);
+
+  // 先取得目前計數
+  const { data: current } = await supabase
+    .from('messages')
+    .select(field)
+    .eq('id', id)
+    .single();
+
+  const currentCount = (current && current[field]) || 0;
+  const newCount = alreadyReacted ? Math.max(0, currentCount - 1) : currentCount + 1;
+
+  // 更新 DB
+  const { error } = await supabase
+    .from('messages')
+    .update({ [field]: newCount })
+    .eq('id', id);
+
+  if (error) {
+    console.error('反應更新失敗:', error);
+    return;
+  }
+
+  // 更新 UI
+  countEl.textContent = newCount || '';
+  btn.classList.toggle('reacted');
+
+  // 更新 localStorage
+  if (alreadyReacted) {
+    myReactions[id] = myMsgReactions.filter(t => t !== type);
+  } else {
+    myReactions[id] = [...myMsgReactions, type];
+  }
+  localStorage.setItem('shiting_reactions', JSON.stringify(myReactions));
+};
 
 // ============================================================
 // 編輯小卡
