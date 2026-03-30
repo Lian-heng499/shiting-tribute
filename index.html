@@ -782,9 +782,6 @@ imgRemoveBtn.addEventListener('click', (e) => {
   imgPreview.src = '';
 });
 
-// 顏色選擇狀態
-let selectedColor = 'green';
-
 // 顏色選擇器互動
 colorPicker.addEventListener('click', (e) => {
   const swatch = e.target.closest('.color-swatch');
@@ -800,7 +797,7 @@ colorPicker.addEventListener('click', (e) => {
 async function loadMessages() {
   const { data, error } = await supabase
     .from('messages')
-    .select('id, name, message, color, device_id, image_url')
+    .select('*')
     .order('created_at', { ascending: false });
 
   loadingIndicator.style.display = 'none';
@@ -811,7 +808,7 @@ async function loadMessages() {
   }
 
   cardGrid.innerHTML = '';
-  data.forEach((msg, i) => renderCard(msg, i));
+  (data || []).forEach((msg, i) => renderCard(msg, i));
   observeFadeIns();
 }
 
