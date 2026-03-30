@@ -395,6 +395,73 @@ body {
 }
 
 /* ============================================================
+   Card edit mode
+   ============================================================ */
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 22px 8px;
+}
+.edit-btn {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+  letter-spacing: 0.03em;
+}
+.card:hover .edit-btn { opacity: 1; }
+.edit-btn:hover { background: var(--grey); }
+.card-edit-textarea {
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.8;
+  width: 100%;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+  min-height: 60px;
+  outline: none;
+  font-weight: 300;
+}
+.card-edit-textarea:focus { border-color: var(--mmm-green-light); }
+.card-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.card-save-btn {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 3px;
+  background: var(--mmm-green);
+  color: #faf8f5;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+.card-cancel-btn {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 5px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 3px;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
    Outro
    ============================================================ */
 .outro {
@@ -634,12 +701,16 @@ function renderCard(msg, index) {
 
   const card = document.createElement('div');
   card.className = `card card--${color} fade-in`;
+  card.dataset.id = msg.id;
   card.style.transform = `rotate(${r}deg)`;
   card.style.transitionDelay = `${Math.min(index * 0.05, 0.35)}s`;
   card.innerHTML = `
     <div class="card-inner">
       <p class="card-message">${escapeHtml(msg.message)}</p>
       <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
+    </div>
+    <div class="card-actions">
+      <button class="edit-btn" onclick="startEdit(this)">編輯</button>
     </div>
     <div class="card-ticket-edge"></div>
   `;
@@ -651,6 +722,82 @@ function escapeHtml(str) {
   div.textContent = str;
   return div.innerHTML;
 }
+
+// ============================================================
+// 編輯小卡
+// ============================================================
+window.startEdit = function(btn) {
+  const card = btn.closest('.card');
+  const inner = card.querySelector('.card-inner');
+  const messageEl = inner.querySelector('.card-message');
+  const currentText = messageEl.textContent;
+
+  // 記住原始內容
+  card.dataset.originalText = currentText;
+
+  // 替換成編輯模式
+  messageEl.style.display = 'none';
+  btn.style.display = 'none';
+
+  const editBox = document.createElement('div');
+  editBox.className = 'card-edit-box';
+  editBox.innerHTML = `
+    <textarea class="card-edit-textarea">${escapeHtml(currentText)}</textarea>
+    <div class="card-edit-actions">
+      <button class="card-save-btn" onclick="saveEdit(this)">儲存</button>
+      <button class="card-cancel-btn" onclick="cancelEdit(this)">取消</button>
+    </div>
+  `;
+  inner.appendChild(editBox);
+  editBox.querySelector('textarea').focus();
+};
+
+window.cancelEdit = function(btn) {
+  const card = btn.closest('.card');
+  const inner = card.querySelector('.card-inner');
+  const messageEl = inner.querySelector('.card-message');
+  const editBox = inner.querySelector('.card-edit-box');
+  const editBtn = card.querySelector('.edit-btn');
+
+  editBox.remove();
+  messageEl.style.display = '';
+  editBtn.style.display = '';
+};
+
+window.saveEdit = function(btn) {
+  const card = btn.closest('.card');
+  const inner = card.querySelector('.card-inner');
+  const messageEl = inner.querySelector('.card-message');
+  const editBox = inner.querySelector('.card-edit-box');
+  const editBtn = card.querySelector('.edit-btn');
+  const textarea = editBox.querySelector('textarea');
+  const newText = textarea.value.trim();
+  const id = card.dataset.id;
+
+  if (!newText) return;
+
+  // 先更新 UI
+  const saveBtn = editBox.querySelector('.card-save-btn');
+  saveBtn.textContent = '儲存中⋯';
+  saveBtn.disabled = true;
+
+  supabase
+    .from('messages')
+    .update({ message: newText })
+    .eq('id', id)
+    .then(({ error }) => {
+      if (error) {
+        console.error('更新失敗:', error);
+        saveBtn.textContent = '儲存';
+        saveBtn.disabled = false;
+        return;
+      }
+      messageEl.textContent = newText;
+      editBox.remove();
+      messageEl.style.display = '';
+      editBtn.style.display = '';
+    });
+};
 
 // ============================================================
 // 送出留言
