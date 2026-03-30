@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>這一場，換我們為你應援 — 給詩庭</title>
+<meta name="description" content="詩庭，這一場換我們為你應援。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<!-- Supabase JS client (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+/* ============================================================
+   Design tokens
+   ============================================================ */
+:root {
+  --bg: #f5f2ed;
+  --text: #1a1a1a;
+  --text-muted: #6b6560;
+  --card-bg: #faf8f5;
+  --card-border: #e3ded7;
+  --grey: #e0dbd4;
+  /* MAMAMOO */
+  --mmm-green: #5a7a5a;
+  --mmm-green-light: #8fa88f;
+  --mmm-green-pale: #d5e0d0;
+  --mmm-pink: #c4727e;
+  --mmm-purple: #8b6faa;
+  --mmm-yellow: #d4ad5a;
+  --mmm-red: #b5484e;
+  --mmm-blue: #4a6b8a;
+  --serif: 'Noto Serif TC', serif;
+  --sans: 'Noto Sans TC', 'Helvetica Neue', sans-serif;
+}
+
+/* ============================================================
+   Reset & base
+   ============================================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   Fade-in animation
+   ============================================================ */
+.fade-in {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero {
+  padding: 60px 0 40px;
+}
+.hero-inner {
+  display: flex;
+  gap: 48px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.hero-text {
+  flex: 1 1 340px;
+  min-width: 280px;
+}
+.hero-img-wrap {
+  flex: 1 1 320px;
+  min-width: 260px;
+  max-width: 420px;
+}
+
+/* Tags */
+.tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.tag {
+  display: inline-block;
+  padding: 4px 13px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: var(--grey);
+  color: var(--text-muted);
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+.tag--accent {
+  background: var(--mmm-green-pale);
+  color: var(--mmm-green);
+}
+
+.hero-title {
+  font-family: var(--serif);
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 900;
+  line-height: 1.3;
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+.hero-sub {
+  font-size: clamp(14px, 2.2vw, 17px);
+  color: var(--text-muted);
+  max-width: 400px;
+  font-weight: 300;
+  line-height: 1.9;
+}
+
+/* Four colors band */
+.four-colors {
+  display: flex;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 32px;
+}
+.four-colors span { flex: 1; opacity: 0.55; }
+.four-colors-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  margin-top: 10px;
+  opacity: 0.65;
+}
+
+/* Hero image */
+.hero-img-frame {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1a1a1a;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+}
+.hero-img-frame img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+.hero-img-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(90,122,90,0.08) 100%);
+  pointer-events: none;
+}
+.hero-img-caption {
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  margin-top: 12px;
+  text-align: right;
+  font-style: italic;
+  opacity: 0.6;
+}
+
+/* ============================================================
+   Quote
+   ============================================================ */
+.quote-section { padding: 32px 0 48px; }
+.quote-card {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 48px 40px 36px;
+  max-width: 540px;
+  overflow: hidden;
+}
+.quote-accent-bar {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: linear-gradient(90deg, var(--mmm-green), var(--mmm-green-light), var(--mmm-green-pale));
+}
+.quote-marks {
+  position: absolute;
+  top: 14px; left: 24px;
+  font-size: 56px;
+  font-family: Georgia, serif;
+  color: var(--mmm-green-pale);
+  line-height: 1;
+  user-select: none;
+}
+.quote-text {
+  font-family: var(--serif);
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 2.1;
+  font-weight: 400;
+  border: none;
+  padding: 0;
+}
+.quote-attr {
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   Section
+   ============================================================ */
+.section { padding: 36px 0; }
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(21px, 3.5vw, 28px);
+  font-weight: 900;
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
+}
+.prose {
+  font-size: clamp(14.5px, 1.8vw, 16.5px);
+  line-height: 2.05;
+  max-width: 620px;
+  margin-bottom: 22px;
+  font-weight: 300;
+}
+
+/* ============================================================
+   Form
+   ============================================================ */
+.form-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  font-weight: 300;
+}
+.form-box {
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.form-box input,
+.form-box textarea {
+  font-family: var(--sans);
+  font-size: 14.5px;
+  padding: 11px 15px;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--card-bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.25s;
+}
+.form-box input:focus,
+.form-box textarea:focus {
+  border-color: var(--mmm-green-light);
+}
+.form-box textarea {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.8;
+}
+.submit-btn {
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  padding: 11px 26px;
+  border: none;
+  border-radius: 4px;
+  background: var(--mmm-green);
+  color: #faf8f5;
+  letter-spacing: 0.06em;
+  align-self: flex-start;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.submit-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.thank-you {
+  font-size: 13.5px;
+  color: var(--mmm-green);
+  display: none;
+}
+.thank-you.show { display: block; }
+
+/* ============================================================
+   Card grid
+   ============================================================ */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+  margin-top: 8px;
+}
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
+}
+.card:hover {
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+.card-inner { padding: 26px 22px 22px; }
+.card-message {
+  font-size: 14.5px;
+  line-height: 1.9;
+  margin-bottom: 14px;
+  font-weight: 300;
+}
+.card-name {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.card-ticket-edge {
+  height: 3px;
+  width: 100%;
+}
+.card-ticket-edge.green { background: var(--mmm-green-pale); }
+.card-ticket-edge.grey { background: var(--card-border); }
+
+/* ============================================================
+   Outro
+   ============================================================ */
+.outro {
+  position: relative;
+  padding: 72px 0 80px;
+  text-align: center;
+}
+.outro-glow {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(90,122,90,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+.outro-text {
+  font-family: var(--serif);
+  font-size: clamp(19px, 3.5vw, 26px);
+  font-weight: 700;
+  line-height: 1.85;
+  margin-bottom: 16px;
+  position: relative;
+}
+.outro-small {
+  font-size: 14.5px;
+  color: var(--text-muted);
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  position: relative;
+  margin-bottom: 32px;
+}
+
+/* ============================================================
+   Loading
+   ============================================================ */
+.loading-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--mmm-green-light);
+  margin: 0 3px;
+  animation: blink 1.2s infinite;
+}
+.loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.loading-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 640px) {
+  .hero-inner { gap: 32px; }
+  .hero-img-wrap { max-width: 100%; }
+  .quote-card { padding: 40px 24px 28px; }
+  .card-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====== HERO ====== -->
+<section class="hero container">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="tag-row fade-in">
+        <span class="tag">追星</span>
+        <span class="tag">文化觀察</span>
+        <span class="tag">應援</span>
+        <span class="tag">舞台感</span>
+        <span class="tag tag--accent">MOOMOO</span>
+      </div>
+      <h1 class="hero-title fade-in" style="transition-delay:0.12s">這一場，<br>換我們為你應援</h1>
+      <p class="hero-sub fade-in" style="transition-delay:0.24s">
+        謝謝你把喜歡講得那麼深，<br>也把文化看得那麼近。
+      </p>
+      <div class="fade-in" style="transition-delay:0.36s">
+        <div class="four-colors">
+          <span style="background:var(--mmm-pink)"></span>
+          <span style="background:var(--mmm-purple)"></span>
+          <span style="background:var(--mmm-yellow)"></span>
+          <span style="background:var(--mmm-red)"></span>
+        </div>
+        <p class="four-colors-label">Four Seasons, Four Colors — MAMAMOO</p>
+      </div>
+    </div>
+    <div class="hero-img-wrap fade-in" style="transition-delay:0.2s">
+      <div class="hero-img-frame">
+        <!-- 替換圖片：把 src 換成你的圖片路徑 -->
+        <img src="hero.jpg" alt="詩庭的舞台" />
+        <div class="hero-img-glow"></div>
+      </div>
+      <p class="hero-img-caption">She's on her own stage now.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 引言卡 ====== -->
+<section class="quote-section container">
+  <div class="quote-card fade-in">
+    <div class="quote-accent-bar"></div>
+    <div class="quote-marks">"</div>
+    <blockquote class="quote-text">
+      MAMAMOO 的四周只能是 MOOMOO。<br>
+      因為只有這樣，我們才能好好欣賞她們。
+    </blockquote>
+    <p class="quote-attr">—— 詩庭</p>
+  </div>
+</section>
+
+<!-- ====== 我們想對你說 ====== -->
+<section class="section container">
+  <h2 class="section-title fade-in">詩庭，我們想對你說</h2>
+  <p class="prose fade-in" style="transition-delay:0.08s">
+    你讓我們知道，喜歡一件事情可以有多深。不是那種說不出理由的喜歡，而是拆得開結構、講得出脈絡、願意花時間去理解「為什麼好」的喜歡。你把追星這件事，變成了一套觀看世界的方法。
+  </p>
+  <p class="prose fade-in" style="transition-delay:0.16s">
+    你從來不會要求誰也要喜歡你喜歡的東西。但你讓我們重新想過一件事：我們有沒有認真對待過自己的熱情？有沒有為了一件不被多數人理解的事，好好建立過自己的語言？你做到了——而且做得漂亮。
+  </p>
+  <p class="prose fade-in" style="transition-delay:0.24s">
+    所以這一次，我們想用你教會我們的方式來送你。不是廉價的感動，是一場認真的應援。站上自己舞台的你，值得這個。
+  </p>
+</section>
+
+<!-- ====== 留言區 ====== -->
+<section class="section container">
+  <h2 class="section-title fade-in">寫一張小卡給詩庭</h2>
+  <p class="form-desc fade-in">不用署名也沒關係。說你想說的就好。</p>
+  <div class="form-box fade-in" style="transition-delay:0.08s">
+    <input type="text" id="inputName" placeholder="你的暱稱（可以不填）" />
+    <textarea id="inputMessage" placeholder="想對詩庭說的話⋯⋯" rows="4"></textarea>
+    <button class="submit-btn" id="btnSubmit" disabled>加一張小卡</button>
+    <p class="thank-you" id="thankYou">已收下你的應援 ✦</p>
+  </div>
+</section>
+
+<!-- ====== 小卡牆 ====== -->
+<section class="section container">
+  <h2 class="section-title fade-in">應援牆</h2>
+  <div id="loadingIndicator" style="padding:12px 0;">
+    <span class="loading-dot"></span>
+    <span class="loading-dot"></span>
+    <span class="loading-dot"></span>
+  </div>
+  <div class="card-grid" id="cardGrid"></div>
+</section>
+
+<!-- ====== 結尾 ====== -->
+<section class="outro container">
+  <div class="outro-glow"></div>
+  <div class="fade-in">
+    <p class="outro-text">燈暗了，不是結束。<br>是換一座舞台亮起來。</p>
+    <p class="outro-small">去吧，詩庭。下一場，我們還在。</p>
+    <div class="four-colors" style="max-width:320px;margin:0 auto;">
+      <span style="background:var(--mmm-pink)"></span>
+      <span style="background:var(--mmm-purple)"></span>
+      <span style="background:var(--mmm-yellow)"></span>
+      <span style="background:var(--mmm-red)"></span>
+    </div>
+  </div>
+</section>
+
+<script>
+// ============================================================
+// Supabase 設定
+// ============================================================
+const SUPABASE_URL = 'https://ijmjnbgcgjyyiwaunnwi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWpuYmdjZ2p5eWl3YXVubndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NDc5ODcsImV4cCI6MjA5MDQyMzk4N30.ClRhBBfy9KIBiCd8gC1fIrCPs6MWSej13Qjm1dLWYls';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ============================================================
+// DOM
+// ============================================================
+const inputName = document.getElementById('inputName');
+const inputMessage = document.getElementById('inputMessage');
+const btnSubmit = document.getElementById('btnSubmit');
+const thankYou = document.getElementById('thankYou');
+const cardGrid = document.getElementById('cardGrid');
+const loadingIndicator = document.getElementById('loadingIndicator');
+
+// ============================================================
+// 載入留言
+// ============================================================
+async function loadMessages() {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, name, message')
+    .order('created_at', { ascending: false });
+
+  loadingIndicator.style.display = 'none';
+
+  if (error) {
+    console.error('載入留言失敗:', error);
+    return;
+  }
+
+  cardGrid.innerHTML = '';
+  data.forEach((msg, i) => renderCard(msg, i));
+  observeFadeIns();
+}
+
+// ============================================================
+// 渲染單張卡片
+// ============================================================
+function renderCard(msg, index) {
+  const rotations = [0.4, -0.6, 0.3, -0.3, 0.5, -0.4, 0.2, -0.5, 0.35, -0.25];
+  const r = rotations[index % rotations.length];
+  const edgeClass = index % 2 === 0 ? 'green' : 'grey';
+
+  const card = document.createElement('div');
+  card.className = 'card fade-in';
+  card.style.transform = `rotate(${r}deg)`;
+  card.style.transitionDelay = `${Math.min(index * 0.05, 0.35)}s`;
+  card.innerHTML = `
+    <div class="card-inner">
+      <p class="card-message">${escapeHtml(msg.message)}</p>
+      <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
+    </div>
+    <div class="card-ticket-edge ${edgeClass}"></div>
+  `;
+  cardGrid.appendChild(card);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// 送出留言
+// ============================================================
+inputMessage.addEventListener('input', () => {
+  btnSubmit.disabled = !inputMessage.value.trim();
+});
+
+btnSubmit.addEventListener('click', async () => {
+  const name = inputName.value.trim();
+  const message = inputMessage.value.trim();
+  if (!message) return;
+
+  btnSubmit.disabled = true;
+  btnSubmit.textContent = '送出中⋯';
+
+  const { data, error } = await supabase
+    .from('messages')
+    .insert([{ name, message }])
+    .select()
+    .single();
+
+  if (error) {
+    console.error('留言失敗:', error);
+    btnSubmit.textContent = '加一張小卡';
+    btnSubmit.disabled = false;
+    return;
+  }
+
+  // 新卡片插入最前面
+  const firstCard = cardGrid.firstChild;
+  const tempGrid = document.createElement('div');
+  renderCard(data, 0);
+  const newCard = cardGrid.lastChild;
+  cardGrid.removeChild(newCard);
+  cardGrid.insertBefore(newCard, firstCard);
+
+  // 觸發動畫
+  requestAnimationFrame(() => {
+    newCard.classList.add('visible');
+  });
+
+  // 清空表單
+  inputName.value = '';
+  inputMessage.value = '';
+  btnSubmit.textContent = '加一張小卡';
+  btnSubmit.disabled = true;
+
+  // 顯示感謝
+  thankYou.classList.add('show');
+  setTimeout(() => thankYou.classList.remove('show'), 2500);
+});
+
+// ============================================================
+// Intersection Observer (fade-in)
+// ============================================================
+function observeFadeIns() {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+  document.querySelectorAll('.fade-in:not(.visible)').forEach((el) => observer.observe(el));
+}
+
+// ============================================================
+// Realtime 訂閱（其他人的留言即時出現）
+// ============================================================
+supabase
+  .channel('public:messages')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+    // 避免自己剛送出的重複顯示：檢查是否已存在
+    const exists = cardGrid.querySelector(`[data-id="${payload.new.id}"]`);
+    if (exists) return;
+
+    const firstCard = cardGrid.firstChild;
+    renderCard(payload.new, 0);
+    const newCard = cardGrid.lastChild;
+    newCard.setAttribute('data-id', payload.new.id);
+    cardGrid.removeChild(newCard);
+    cardGrid.insertBefore(newCard, firstCard);
+    requestAnimationFrame(() => newCard.classList.add('visible'));
+  })
+  .subscribe();
+
+// ============================================================
+// Init
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  observeFadeIns();
+  loadMessages();
+});
+</script>
+
+</body>
+</html>
