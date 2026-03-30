@@ -333,6 +333,67 @@ body {
 .card-ticket-edge.green { background: var(--mmm-green-pale); }
 .card-ticket-edge.grey { background: var(--card-border); }
 
+/* Card color variants — MAMAMOO member colors */
+.card--green { border-left: 3px solid var(--mmm-green); }
+.card--green .card-ticket-edge { background: var(--mmm-green-pale); }
+
+.card--pink { border-left: 3px solid var(--mmm-pink); }
+.card--pink .card-ticket-edge { background: #f0d4d9; }
+
+.card--purple { border-left: 3px solid var(--mmm-purple); }
+.card--purple .card-ticket-edge { background: #ddd4e8; }
+
+.card--yellow { border-left: 3px solid var(--mmm-yellow); }
+.card--yellow .card-ticket-edge { background: #f0e4c4; }
+
+.card--red { border-left: 3px solid var(--mmm-red); }
+.card--red .card-ticket-edge { background: #e8ced0; }
+
+.card--blue { border-left: 3px solid var(--mmm-blue); }
+.card--blue .card-ticket-edge { background: #cdd8e4; }
+
+/* ============================================================
+   Color picker
+   ============================================================ */
+.color-picker-label {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.color-picker {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.color-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+  position: relative;
+}
+.color-swatch:hover {
+  transform: scale(1.12);
+}
+.color-swatch.selected {
+  border-color: var(--text);
+  transform: scale(1.12);
+}
+.color-swatch.selected::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
 /* ============================================================
    Outro
    ============================================================ */
@@ -468,6 +529,15 @@ body {
   <div class="form-box fade-in" style="transition-delay:0.08s">
     <input type="text" id="inputName" placeholder="你的暱稱（可以不填）" />
     <textarea id="inputMessage" placeholder="想對詩庭說的話⋯⋯" rows="4"></textarea>
+    <p class="color-picker-label">選一個小卡顏色</p>
+    <div class="color-picker" id="colorPicker">
+      <div class="color-swatch selected" data-color="green" style="background:var(--mmm-green)" title="MOOMOO 綠"></div>
+      <div class="color-swatch" data-color="pink" style="background:var(--mmm-pink)" title="Solar 粉"></div>
+      <div class="color-swatch" data-color="purple" style="background:var(--mmm-purple)" title="Purple"></div>
+      <div class="color-swatch" data-color="yellow" style="background:var(--mmm-yellow)" title="Yellow Flower"></div>
+      <div class="color-swatch" data-color="red" style="background:var(--mmm-red)" title="Red Moon"></div>
+      <div class="color-swatch" data-color="blue" style="background:var(--mmm-blue)" title="BLUE;S"></div>
+    </div>
     <button class="submit-btn" id="btnSubmit" disabled>加一張小卡</button>
     <p class="thank-you" id="thankYou">已收下你的應援 ✦</p>
   </div>
@@ -519,6 +589,19 @@ const btnSubmit = document.getElementById('btnSubmit');
 const thankYou = document.getElementById('thankYou');
 const cardGrid = document.getElementById('cardGrid');
 const loadingIndicator = document.getElementById('loadingIndicator');
+const colorPicker = document.getElementById('colorPicker');
+
+// 顏色選擇狀態
+let selectedColor = 'green';
+
+// 顏色選擇器互動
+colorPicker.addEventListener('click', (e) => {
+  const swatch = e.target.closest('.color-swatch');
+  if (!swatch) return;
+  colorPicker.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  swatch.classList.add('selected');
+  selectedColor = swatch.dataset.color;
+});
 
 // ============================================================
 // 載入留言
@@ -526,7 +609,7 @@ const loadingIndicator = document.getElementById('loadingIndicator');
 async function loadMessages() {
   const { data, error } = await supabase
     .from('messages')
-    .select('id, name, message')
+    .select('id, name, message, color')
     .order('created_at', { ascending: false });
 
   loadingIndicator.style.display = 'none';
@@ -547,10 +630,10 @@ async function loadMessages() {
 function renderCard(msg, index) {
   const rotations = [0.4, -0.6, 0.3, -0.3, 0.5, -0.4, 0.2, -0.5, 0.35, -0.25];
   const r = rotations[index % rotations.length];
-  const edgeClass = index % 2 === 0 ? 'green' : 'grey';
+  const color = msg.color || 'green';
 
   const card = document.createElement('div');
-  card.className = 'card fade-in';
+  card.className = `card card--${color} fade-in`;
   card.style.transform = `rotate(${r}deg)`;
   card.style.transitionDelay = `${Math.min(index * 0.05, 0.35)}s`;
   card.innerHTML = `
@@ -558,7 +641,7 @@ function renderCard(msg, index) {
       <p class="card-message">${escapeHtml(msg.message)}</p>
       <p class="card-name">—— ${escapeHtml(msg.name || '匿名應援者')}</p>
     </div>
-    <div class="card-ticket-edge ${edgeClass}"></div>
+    <div class="card-ticket-edge"></div>
   `;
   cardGrid.appendChild(card);
 }
@@ -586,7 +669,7 @@ btnSubmit.addEventListener('click', async () => {
 
   const { data, error } = await supabase
     .from('messages')
-    .insert([{ name, message }])
+    .insert([{ name, message, color: selectedColor }])
     .select()
     .single();
 
@@ -615,6 +698,11 @@ btnSubmit.addEventListener('click', async () => {
   inputMessage.value = '';
   btnSubmit.textContent = '加一張小卡';
   btnSubmit.disabled = true;
+
+  // 重置顏色選擇
+  selectedColor = 'green';
+  colorPicker.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  colorPicker.querySelector('[data-color="green"]').classList.add('selected');
 
   // 顯示感謝
   thankYou.classList.add('show');
