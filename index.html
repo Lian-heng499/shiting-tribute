@@ -7,8 +7,7 @@
 <meta name="description" content="詩庭，這一場換我們為你應援。" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet" />
-<!-- Supabase JS client (CDN) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Supabase JS client will be loaded as ES module in the script below -->
 <style>
 /* ============================================================
    Design tokens
@@ -500,14 +499,16 @@ body {
   </div>
 </section>
 
-<script>
+<script type="module">
 // ============================================================
 // Supabase 設定
 // ============================================================
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 const SUPABASE_URL = 'https://ijmjnbgcgjyyiwaunnwi.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWpuYmdjZ2p5eWl3YXVubndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NDc5ODcsImV4cCI6MjA5MDQyMzk4N30.ClRhBBfy9KIBiCd8gC1fIrCPs6MWSej13Qjm1dLWYls';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ============================================================
 // DOM
@@ -661,10 +662,8 @@ supabase
 // ============================================================
 // Init
 // ============================================================
-document.addEventListener('DOMContentLoaded', () => {
-  observeFadeIns();
-  loadMessages();
-});
+observeFadeIns();
+loadMessages();
 </script>
 
 </body>
